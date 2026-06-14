@@ -1448,13 +1448,7 @@ The application infrastructure is organized into multiple CDK stacks for better 
 - **Lambda Layers**: Shared dependencies and utilities
 - **API Gateway Deployment**: Stages and throttling configuration
 
-#### 3. Frontend Stack (`FrontendStack`)
-- **AWS Amplify App**: Automated CI/CD pipeline and hosting for React app
-- **Amplify Branch**: Environment-specific deployments (dev/prod)
-- **Custom Domain**: Domain configuration through Amplify
-- **Build Settings**: Automated build and deployment configuration
-
-#### 4. Monitoring Stack (`MonitoringStack`)
+#### 3. Monitoring Stack (`MonitoringStack`)
 - **CloudWatch Dashboards**: Application and infrastructure metrics
 - **CloudWatch Alarms**: Error rates, latency, and cost alerts
 - **X-Ray Tracing**: Distributed tracing configuration
@@ -1467,7 +1461,6 @@ The application infrastructure is organized into multiple CDK stacks for better 
 import * as cdk from 'aws-cdk-lib';
 import { CoreInfrastructureStack } from './stacks/core-infrastructure-stack';
 import { ApiStack } from './stacks/api-stack';
-import { FrontendStack } from './stacks/frontend-stack';
 import { MonitoringStack } from './stacks/monitoring-stack';
 
 const app = new cdk.App();
@@ -1487,14 +1480,6 @@ const apiStack = new ApiStack(app, 'FlightDeckApi', {
   userPool: coreStack.userPool,
   dynamoTables: coreStack.dynamoTables,
   executionRole: coreStack.lambdaExecutionRole
-});
-
-// Frontend hosting with AWS Amplify
-const frontendStack = new FrontendStack(app, 'FlightDeckFrontend', {
-  env,
-  apiGateway: apiStack.apiGateway,
-  userPool: coreStack.userPool,
-  repository: 'https://github.com/organization/flightdeck-frontend'  // GitHub repository for Amplify
 });
 
 // Monitoring and observability
@@ -1742,112 +1727,6 @@ export class ApiStack extends Stack {
 }
 ```
 
-### AWS Amplify Frontend Stack
-
-```typescript
-// Frontend Stack with AWS Amplify
-import * as amplify from 'aws-cdk-lib/aws-amplify';
-import * as iam from 'aws-cdk-lib/aws-iam';
-
-export class FrontendStack extends Stack {
-  constructor(scope: Construct, id: string, props: FrontendStackProps) {
-    super(scope, id, props);
-
-    // Amplify App for React frontend
-    const amplifyApp = new amplify.CfnApp(this, 'FlightDeckAmplifyApp', {
-      name: 'FlightDeck',
-      description: 'FlightDeck Airline Management System Frontend',
-      repository: props.repository,
-      platform: 'WEB',
-      environmentVariables: [
-        {
-          name: 'REACT_APP_API_URL',
-          value: props.apiGateway.url
-        },
-        {
-          name: 'REACT_APP_USER_POOL_ID',
-          value: props.userPool.userPoolId
-        },
-        {
-          name: 'REACT_APP_USER_POOL_CLIENT_ID',
-          value: props.userPool.userPoolClientId
-        },
-        {
-          name: 'REACT_APP_REGION',
-          value: 'us-east-2'
-        }
-      ],
-      buildSpec: `
-        version: 1
-        applications:
-          - frontend:
-              phases:
-                preBuild:
-                  commands:
-                    - npm ci
-                build:
-                  commands:
-                    - npm run build
-              artifacts:
-                baseDirectory: dist
-                files:
-                  - '**/*'
-              cache:
-                paths:
-                  - node_modules/**/*
-            appRoot: frontend
-      `
-    });
-
-    // Development branch
-    const devBranch = new amplify.CfnBranch(this, 'DevBranch', {
-      appId: amplifyApp.attrAppId,
-      branchName: 'development',
-      stage: 'DEVELOPMENT',
-      enableAutoBuild: true,
-      environmentVariables: [
-        {
-          name: 'REACT_APP_ENVIRONMENT',
-          value: 'development'
-        }
-      ]
-    });
-
-    // Production branch
-    const prodBranch = new amplify.CfnBranch(this, 'ProdBranch', {
-      appId: amplifyApp.attrAppId,
-      branchName: 'main',
-      stage: 'PRODUCTION',
-      enableAutoBuild: true,
-      environmentVariables: [
-        {
-          name: 'REACT_APP_ENVIRONMENT',
-          value: 'production'
-        }
-      ]
-    });
-
-    // Custom domain (optional)
-    if (props.domainName) {
-      new amplify.CfnDomain(this, 'FlightDeckDomain', {
-        appId: amplifyApp.attrAppId,
-        domainName: props.domainName,
-        subDomainSettings: [
-          {
-            branchName: prodBranch.branchName,
-            prefix: ''
-          },
-          {
-            branchName: devBranch.branchName,
-            prefix: 'dev'
-          }
-        ]
-      });
-    }
-  }
-}
-```
-
 ### CDK Deployment Commands
 
 ```bash
@@ -1898,7 +1777,7 @@ cdk destroy --all --context environment=development --region us-east-2
 #### Technical Branding
 - **AWS Resource Naming**: All AWS resources prefixed with `flightdeck-`
 - **Database Tables**: `flightdeck-organizations`, `flightdeck-pilots`, etc.
-- **CDK Stack Names**: `FlightDeckCore`, `FlightDeckApi`, `FlightDeckFrontend`, `FlightDeckMonitoring`
+- **CDK Stack Names**: `FlightDeckCore`, `FlightDeckApi`, `FlightDeckMonitoring`
 - **API Gateway**: "FlightDeck API"
 - **Application Title**: "FlightDeck - Airline Management System"
 

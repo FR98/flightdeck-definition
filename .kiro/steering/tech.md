@@ -6,7 +6,7 @@
 - **API**: AWS Lambda + API Gateway (REST)
 - **Database**: DynamoDB with multi-tenant design
 - **Authentication**: AWS Cognito with JWT tokens
-- **Frontend Hosting**: AWS Amplify with CI/CD
+- **Frontend Hosting**: Deployed separately (manual)
 - **Monitoring**: CloudWatch + X-Ray tracing
 
 ## Backend (Python)
@@ -41,7 +41,6 @@ npm run build
 # Deploy individual stacks
 npx cdk deploy FlightDeckCore
 npx cdk deploy FlightDeckApi
-npx cdk deploy FlightDeckFrontend
 ```
 
 ### Development
